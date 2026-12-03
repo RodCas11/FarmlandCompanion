@@ -32,7 +32,7 @@ public sealed class NotificationService : IDisposable
         menu.Items.Add("Abrir modo compacto", null, (_, _) => compact());
         pin.Click += (_, _) => { vm.PinCommand.Execute(null); Refresh(); };
         menu.Items.Add(pin); menu.Items.Add(new ToolStripSeparator()); menu.Items.Add(mine); menu.Items.Add(next);
-        mine.Click += (_, _) => panel(); next.Click += (_, _) => panel();
+        mine.Click += (_, _) => {vm.Page=8;panel();}; next.Click += (_, _) => panel();
         sounds.Click += (_, _) => { vm.Settings.Sounds = !vm.Settings.Sounds; vm.Save(); Refresh(); };
         menu.Items.Add(sounds); menu.Items.Add(new ToolStripSeparator()); menu.Items.Add("Sair", null, (_, _) => exit());
         menu.Opening += (_, _) => Refresh();

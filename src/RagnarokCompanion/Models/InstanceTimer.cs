@@ -5,6 +5,6 @@ public sealed class InstanceTimer
 {
     public string Id {get;set;}="";
     public DateTimeOffset? FinishedUtc {get;set;}
-    public bool Notified {get;set;}
+    public bool Notified {get;set;} public bool LegacyMiningMigrated {get;set;}
 }
 public sealed record InstanceReadyAlert(string Name,DateTimeOffset Utc);

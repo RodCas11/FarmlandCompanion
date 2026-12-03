@@ -13,7 +13,7 @@ public sealed class TimerService
     public MiningState Mining { get; }
     public List<Mvp> Mvps { get; }
     public List<HistoryEntry> History { get; }
-    public event Action<HistoryEntry>? Alert;
+    public event Action<HistoryEntry>? Alert; public bool MiningHandledByInstances {get;set;}
     public TimerService(Settings settings, MiningState mining, List<Mvp> mvps, List<HistoryEntry> history)
     { Settings = settings; Mining = mining; Mvps = mvps; History = history; }
     public MiningPhase Phase(DateTimeOffset now) => Mining.EnteredUtc == null || now >= Mining.ReadyUtc ? MiningPhase.Available : now < Mining.ExitUtc ? MiningPhase.Mining : MiningPhase.Cooldown;
@@ -57,7 +57,7 @@ public sealed class TimerService
             var entry = Record("Alerta", text, now);
             if (enabled) Alert?.Invoke(entry);
         }
-        if (Mining.EnteredUtc != null)
+        if (!MiningHandledByInstances && Mining.EnteredUtc != null)
         {
             if (now >= Mining.ExitUtc) Emit(Mining.Alerts, "exit", "Mineração concluída • cooldown iniciado", Settings.MiningAlerts);
             if (now >= Mining.ReadyUtc) Emit(Mining.Alerts, "ready", "Mina disponível para uma nova entrada", Settings.MiningAlerts);

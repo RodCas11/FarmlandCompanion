@@ -50,7 +50,7 @@ public sealed class MvpRow : Observable
 public sealed partial class MainViewModel : Observable
 {
     public BuildViewModel Builds {get;}
-    public InstanceViewModel Instances {get;}
+    public InstanceViewModel Instances {get;} public ZenyFarmViewModel ZenyFarm {get;}
     public CatalogViewModel Catalog { get; }
     public ItemFarmViewModel Items { get; }
     public QuestViewModel Quests { get; }
@@ -66,8 +66,8 @@ public sealed partial class MainViewModel : Observable
     public ObservableCollection<UpcomingEvent> UpcomingEvents { get; } = new();
     public bool NoEvents => UpcomingEvents.Count == 0;
     public bool NoActiveMvps => NextRows.Count == 0;
-    public bool MiningAvailable => Engine.Phase(DateTimeOffset.UtcNow) == MiningPhase.Available;
-    public string MiningColor => Engine.Phase(DateTimeOffset.UtcNow) switch { MiningPhase.Available => "#6CD9A5", MiningPhase.Mining => "#70C7FF", _ => "#FFBD70" };
+    private InstanceRow MiningRow=>Instances.Rows.Single(r=>r.Definition.Id=="mining"); public bool MiningAvailable => MiningRow.Status!="Em espera";
+    public string MiningColor => MiningRow.Color;
     public string MiningNext => MiningAvailable ? "Você já pode entrar na mina." : "Próxima entrada • " + Ready;
     private bool editorExpanded;
     public bool EditorExpanded { get => editorExpanded; set { editorExpanded = value; Changed(); } }
@@ -111,13 +111,13 @@ public sealed partial class MainViewModel : Observable
     private bool expanded;
     public bool ShowMining => Settings.CompactMode != "MVPs";
     public string ExpandLabel => expanded ? "Recolher" : "Ver todos";
-    public string MiningStatus => Engine.Phase(DateTimeOffset.UtcNow) switch { MiningPhase.Mining => "Minerando", MiningPhase.Cooldown => "Cooldown", _ => "Disponível" };
-    public string MiningCountdown => TimerService.Format(Engine.Remaining(DateTimeOffset.UtcNow));
+    public string MiningStatus => MiningRow.Status;
+    public string MiningCountdown => MiningRow.Countdown;
     public string MiningSummary => "MINA • " + MiningStatus.ToUpperInvariant() + "  " + MiningCountdown;
     public double MiningProgress => Engine.Progress(DateTimeOffset.UtcNow);
     public string Entered => MvpRow.Local(Engine.Mining.EnteredUtc);
     public string Exit => MvpRow.Local(Engine.Mining.ExitUtc);
-    public string Ready => MvpRow.Local(Engine.Mining.ReadyUtc);
+    public string Ready => MvpRow.Local(Instances.Service.AvailableAt(MiningRow.Definition));
     public string Count => Engine.Mvps.Count + " MVPs cadastrados • " + Engine.Mvps.Count(m => m.DeathUtc != null) + " monitorados";
     public string CompactEmpty => Settings.CompactMode != "Mineração" && CompactRows.Count == 0 ? "Nenhum MVP monitorado" : "";
     public bool NoCompactMvps => Settings.CompactMode != "Mineração" && CompactRows.Count == 0;
@@ -139,7 +139,7 @@ public sealed partial class MainViewModel : Observable
         mvps = mvps.GroupBy(m => m.Id).Select(g => g.First()).ToList();
         var history = store.Load<List<HistoryEntry>>("history.json");
         history.RemoveAll(h => h == null || h.Message == null || h.Kind == null);
-        Engine = new(settings, mining, mvps, history);
+        Engine = new(settings, mining, mvps, history){MiningHandledByInstances=true};
         Instances = new InstanceViewModel(this,mvpClock);
         Builds = new BuildViewModel(store);
         Catalog = new CatalogViewModel(this,api:mvpApi,credentials:mvpCredentials,clock:mvpClock,confirm:confirmMvp);
@@ -147,11 +147,11 @@ public sealed partial class MainViewModel : Observable
         Spotlight = new SpotlightViewModel(store);
         Quests = new QuestViewModel(store,Spotlight,Catalog,()=>{Page=7;PanelCommand?.Execute(null);});
         Events = new EventViewModel(new EventRepository(store.IsDefaultLocation ? null : Path.Combine(store.Root, "events")));
-        Layout = store.Load<WindowLayout>("window-layout.json");
+        ZenyFarm=new ZenyFarmViewModel(store,()=>Events.Schedule.Zone,mvpClock,()=>{Page=10;PanelCommand?.Execute(null);}); Layout = store.Load<WindowLayout>("window-layout.json");
         InitializeCompactTabs();
-        StartMiningCommand = Cmd(_ => { if (Engine.Phase(DateTimeOffset.UtcNow) != MiningPhase.Available) { Tell("A mina está em um ciclo. Use corrigir ou reiniciar."); return; } Engine.StartMining(DateTimeOffset.UtcNow); Commit(); AutoCompact(); });
-        ResetMiningCommand = Cmd(_ => { Engine.ResetMining(DateTimeOffset.UtcNow); Commit(); });
-        CorrectMiningCommand = Cmd(_ => { if (TryLocal(MiningEntry, out var t)) { Engine.StartMining(t); Commit(); } });
+        StartMiningCommand = Cmd(_ => { Instances.Rows.Single(r=>r.Definition.Id=="mining").NowCommand.Execute(null);AutoCompact(); });
+        ResetMiningCommand = Cmd(_ => { Instances.Clear("mining"); });
+        CorrectMiningCommand = Cmd(_ => { if (TryLocal(MiningEntry, out var t)) { Instances.Finish(Instances.Rows.Single(r=>r.Definition.Id=="mining"),t); } });
         NewMvpCommand = Cmd(_ => { editing = null; EditName = EditMap = EditNotes = ""; EditMin = EditMax = 60; EditorExpanded = true; NotifyEditor(); });
         EditMvpCommand = Cmd(p => { var r = Row(p); if (r == null) return; editing = r.Model; EditName = editing.Name; EditMap = editing.Map; EditMin = editing.MinMinutes; EditMax = editing.MaxMinutes; EditNotes = editing.Notes; EditorExpanded = true; NotifyEditor(); });
         DeleteMvpCommand = Cmd(p => { var r = Row(p); if (r == null) return; if (MessageBox.Show($"Excluir {r.Name}? O histórico será preservado.", "Excluir MVP", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return; Engine.Mvps.Remove(r.Model); if (editing == r.Model) editing = null; Commit(); });
@@ -192,7 +192,7 @@ public sealed partial class MainViewModel : Observable
     public void Tick()
     {
         AppearanceService.Apply(Settings.Theme,DateTimeOffset.UtcNow);Changed(nameof(SeasonDecoration));
-        Instances.Tick();
+        Instances.Tick();ZenyFarm.Tick();
         Events.Tick();
         Spotlight.Tick();
         if (Engine.Evaluate(DateTimeOffset.UtcNow)) Save();
@@ -221,7 +221,7 @@ public sealed partial class MainViewModel : Observable
         foreach (var n in new[] { nameof(MiningStatus), nameof(MiningCountdown), nameof(MiningSummary), nameof(MiningProgress), nameof(Entered), nameof(Exit), nameof(Ready), nameof(Count), nameof(ShowMining), nameof(PinLabel), nameof(MiningAvailable), nameof(MiningColor), nameof(MiningNext) }) Changed(n);
         RefreshLists();
         RefreshCompactTabs();
-        var events = UpcomingEventsService.Get(Engine, DateTimeOffset.UtcNow);
+        var now=DateTimeOffset.UtcNow;var events = UpcomingEventsService.Get(Engine, now,false).Concat(Instances.Rows.Where(r=>Instances.Service.AvailableAt(r.Definition)>now).Select(r=>new UpcomingEvent(r.Name,"Próxima entrada",Instances.Service.AvailableAt(r.Definition)!.Value,"#6CD9A5"))).OrderBy(e=>e.Utc).Take(8).ToList();
         UpcomingEvents.Clear(); foreach (var e in events) UpcomingEvents.Add(e); Changed(nameof(NoEvents));
         if (lastHistoryCount != Engine.History.Count || (History.Count > 0 && !ReferenceEquals(History[0], Engine.History.FirstOrDefault())))
         {

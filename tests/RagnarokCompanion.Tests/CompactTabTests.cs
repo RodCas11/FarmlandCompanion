@@ -45,8 +45,8 @@ public sealed class CompactTabTests
         {
             vm.ActiveCompactTab=CompactTab.Items;
             var now=new DateTimeOffset(2026,10,15,19,55,0,TimeSpan.FromHours(-3));int eventAlerts=0,mineAlerts=0;
-            vm.Events.Schedule.Alert+=_=>eventAlerts++;vm.Engine.Alert+=_=>mineAlerts++;
-            vm.Engine.StartMining(now.AddMinutes(-31));vm.Engine.Evaluate(now);vm.Events.Schedule.Evaluate(now);vm.Refresh();
+            vm.Events.Schedule.Alert+=_=>eventAlerts++;vm.Instances.Alert+=(_,_)=>mineAlerts++;
+            vm.Instances.Service.Finish("mining",now.AddHours(-3),now);vm.Instances.Service.Evaluate(now);vm.Events.Schedule.Evaluate(now);vm.Refresh();
             Assert.Equal(1,eventAlerts);Assert.Equal(1,mineAlerts);Assert.Equal(CompactTab.Items,vm.ActiveCompactTab);
         }finally{Dispose(vm);}
     }
@@ -67,11 +67,11 @@ public sealed class CompactTabTests
     [Fact] public void LegacySpotlightCompactSelectionMigratesWithoutChangingTimers()
     {
         var vm=Create();var now=DateTimeOffset.UtcNow;vm.Engine.StartMining(now);vm.Settings.CompactTab=CompactTab.Spotlight;vm.Save();var restored=Create(vm.Store.Root);
-        try{Assert.Equal(CompactTab.Mining,restored.ActiveCompactTab);Assert.Equal(now,restored.Engine.Mining.EnteredUtc);Assert.Equal(new[]{CompactTab.Mining,CompactTab.Mvps,CompactTab.Events,CompactTab.Items,CompactTab.Quests,CompactTab.Instances},MainViewModel.VisibleCompactTabs);restored.NavigateCommand.Execute("4");Assert.Equal(4,restored.Page);}
+        try{Assert.Equal(CompactTab.Instances,restored.ActiveCompactTab);Assert.Equal(now,restored.Engine.Mining.EnteredUtc);Assert.Equal(new[]{CompactTab.Mvps,CompactTab.Events,CompactTab.Items,CompactTab.Quests,CompactTab.Instances,CompactTab.ZenyFarm},MainViewModel.VisibleCompactTabs);restored.NavigateCommand.Execute("4");Assert.Equal(4,restored.Page);}
         finally{Dispose(restored);Dispose(vm);}
     }
     [Fact] public void UnknownSavedTabFallsBackToMining()
     {
-        var settings=new Settings{CompactTab=(CompactTab)200};PersistenceService.Validate(settings);Assert.Equal(CompactTab.Mining,settings.CompactTab);
+        var settings=new Settings{CompactTab=(CompactTab)200};PersistenceService.Validate(settings);Assert.Equal(CompactTab.Instances,settings.CompactTab);
     }
 }

@@ -55,8 +55,8 @@ public sealed class UxFlowTests
         WithVm(vm =>
         {
             Assert.True(vm.MiningAvailable); Assert.Equal("#6CD9A5", vm.MiningColor);
-            vm.Engine.StartMining(DateTimeOffset.UtcNow); Assert.False(vm.MiningAvailable); Assert.Equal("#70C7FF", vm.MiningColor);
-            vm.Engine.StartMining(DateTimeOffset.UtcNow.AddMinutes(-31)); Assert.Equal("#FFBD70", vm.MiningColor);
+            vm.StartMiningCommand.Execute(null); Assert.False(vm.MiningAvailable); Assert.Equal("#FFB767", vm.MiningColor);
+            var now=DateTimeOffset.UtcNow;vm.Instances.Service.Finish("mining",now.AddMinutes(-31),now);Assert.False(vm.MiningAvailable);Assert.Equal("Em espera",vm.MiningStatus);Assert.True(vm.Instances.Rows.Single(r=>r.Definition.Id=="mining").Remaining>TimeSpan.FromHours(2));
         });
     }
     private static void WithVm(Action<MainViewModel> action)

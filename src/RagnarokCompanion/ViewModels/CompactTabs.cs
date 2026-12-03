@@ -14,7 +14,7 @@ public sealed class CompactTabConverter : IValueConverter
 }
 public sealed partial class MainViewModel
 {
-    public static readonly CompactTab[] VisibleCompactTabs = { CompactTab.Mining, CompactTab.Mvps, CompactTab.Events, CompactTab.Items, CompactTab.Quests, CompactTab.Instances };
+    public static readonly CompactTab[] VisibleCompactTabs = { CompactTab.Mvps, CompactTab.Events, CompactTab.Items, CompactTab.Quests, CompactTab.Instances, CompactTab.ZenyFarm };
     public ObservableCollection<MvpRow> CompactAllRows { get; } = new();
     public bool NoMonitoredMvps => CompactAllRows.Count == 0;
     public double CompactMvpViewport => Settings.CompactCount * 48;
@@ -23,7 +23,7 @@ public sealed partial class MainViewModel
         get => Settings.CompactTab;
         set
         {
-            if(value==CompactTab.Spotlight)value=CompactTab.Mining;
+            if(value is CompactTab.Spotlight or CompactTab.Mining)value=CompactTab.Instances;
             if (!Enum.IsDefined(value) || Settings.CompactTab == value) return;
             Settings.CompactTab = value;
             Store.Save("settings.json", Settings);
@@ -38,7 +38,7 @@ public sealed partial class MainViewModel
     public bool SpotlightAttention => Spotlight.Pending;
     private void InitializeCompactTabs()
     {
-        if(Settings.CompactTab==CompactTab.Spotlight){Settings.CompactTab=CompactTab.Mining;Store.Save("settings.json",Settings);}
+        if(Settings.CompactTab is CompactTab.Spotlight or CompactTab.Mining){Settings.CompactTab=CompactTab.Instances;Store.Save("settings.json",Settings);}
         SelectCompactTabCommand = Cmd(p => { if (Enum.TryParse<CompactTab>(p?.ToString(), out var tab)) ActiveCompactTab = tab; });
         Settings.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Settings.CompactTab)) Changed(nameof(ActiveCompactTab)); };
     }

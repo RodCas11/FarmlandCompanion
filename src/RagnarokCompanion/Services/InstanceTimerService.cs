@@ -7,7 +7,7 @@ namespace RagnarokCompanion.Services;
 public static class InstanceCatalog
 {
     const string Source="https://github.com/rathena/rathena/blob/master/npc/";
-    public static readonly InstanceDefinition[] Entries={
+    public static readonly InstanceDefinition[] Entries={new("mining","Mina",3,0,"","",true),
         new("horror-factory","Fábrica do Terror",4,10032,"Catherine Jet Johnson",Source+"re/instances/HorrorToyFactory.txt"),
         new("ghost-palace","Palácio das Mágoas",8,686,"Guarda Real / Sakray",Source+"re/instances/GhostPalace.txt"),
         new("poring-village","Vila Poring",4,612,"4_F_PINKWOMAN","https://nn.ai4rei.net/dev/npclist/?qq=8&s=twro",true),
@@ -29,7 +29,7 @@ public sealed class InstanceTimerService
         Timers=store.Load<List<InstanceTimer>>("instance-timers.json").Where(t=>t!=null&&InstanceCatalog.Entries.Any(d=>d.Id==t.Id)&&
             (t.FinishedUtc==null||t.FinishedUtc>=DateTimeOffset.MinValue.AddDays(1)&&t.FinishedUtc<=DateTimeOffset.MaxValue.AddDays(-1)))
             .GroupBy(t=>t.Id).Select(g=>g.First()).ToList();
-        foreach(var definition in InstanceCatalog.Entries)if(!Timers.Any(t=>t.Id==definition.Id))Timers.Add(new(){Id=definition.Id});
+        foreach(var definition in InstanceCatalog.Entries)if(!Timers.Any(t=>t.Id==definition.Id))Timers.Add(new(){Id=definition.Id});var mine=State("mining");if(!mine.LegacyMiningMigrated){var old=store.Load<MiningState>("mining.json");if(mine.FinishedUtc==null&&old.EnteredUtc is {} entered&&entered>DateTimeOffset.MinValue.AddDays(1)&&entered<DateTimeOffset.MaxValue.AddDays(-1))mine.FinishedUtc=entered;mine.LegacyMiningMigrated=true;Save();}
     }
     public InstanceTimer State(string id)=>Timers.Single(t=>t.Id==id);
     public DateTimeOffset? AvailableAt(InstanceDefinition definition)=>State(definition.Id).FinishedUtc?.AddHours(definition.CooldownHours);

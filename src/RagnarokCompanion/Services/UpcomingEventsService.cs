@@ -11,10 +11,10 @@ public sealed record UpcomingEvent(string Title, string Status, DateTimeOffset U
 }
 public static class UpcomingEventsService
 {
-    public static List<UpcomingEvent> Get(TimerService engine, DateTimeOffset now)
+    public static List<UpcomingEvent> Get(TimerService engine, DateTimeOffset now,bool includeMining=true)
     {
         var events = new List<UpcomingEvent>();
-        if (engine.Mining.EnteredUtc != null)
+        if (includeMining && engine.Mining.EnteredUtc != null)
         {
             if (engine.Mining.ExitUtc > now) events.Add(new("Fim da mineração", "Início do cooldown", engine.Mining.ExitUtc.Value, "#70C7FF"));
             if (engine.Mining.ReadyUtc > now) events.Add(new("Mina disponível", "Nova entrada liberada", engine.Mining.ReadyUtc.Value, "#6CD9A5"));

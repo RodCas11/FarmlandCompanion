@@ -32,7 +32,7 @@ Mantenha as pastas **Data**, **docs** e **licenses** junto do executável. Na p�
 
 | Seu objetivo | Onde ir |
 |---|---|
-| ⛏️ Controlar o tempo de mina e o cooldown | **Início / Mina** |
+| ⛏️ Controlar o tempo de mina e o cooldown | **Instâncias** |
 | 💀 Acompanhar o próximo respawn de um MVP | **MVPs** |
 | 🔔 Receber um lembrete antes dos eventos | **Eventos** |
 | 🔎 Descobrir onde farmar um item | **Buscar Itens** |
@@ -41,11 +41,21 @@ Mantenha as pastas **Data**, **docs** e **licenses** junto do executável. Na p�
 | 📜 Conferir seus registros | **Histórico** |
 | ⚙️ Ajustar avisos, aparência e conexão | **Engrenagem no menu lateral** |
 
+## 💰 Farm de Zeny
+
+Na aba **Farm de Zeny**, escolha uma das três contas locais e informe o nome, os renascimentos e o GearScore do personagem. Os seis mapas mostram seus requisitos e o valor base das esferas.
+
+Marque os selos que já pagou no jogo, registre a entrada e use **+ Esferas** para atualizar a quantidade recebida. **− Corrigir** ajusta uma contagem digitada por engano. O Companion soma os mapas por conta, acompanha a cota diária e mostra o valor base, sem Superfaturar.
+
+O reset acontece às **21h no fuso do servidor configurado em Eventos**. Contagens, vagas e pagamentos do ciclo são renovados; os registros anteriores ficam guardados localmente. O modo compacto tem um resumo por conta. Esse acompanhamento é manual e não lê o jogo.
+
+[Consulte as regras oficiais e os requisitos atualizados na wiki do Farmland](https://farmland.net.br/wiki/index.php/Farm_de_Zeny).
+
 ## ⛏️ Mina: deixe o relógio com a gente
 
-Ao entrar na mina no jogo, clique em **Entrei na mina**. O Companion acompanha o tempo de mineração e, depois, o cooldown.
+Na aba **Instâncias**, encontre **Mina** e clique em **Entrei agora** ao entrar no jogo. O Companion inicia um único cooldown de **3 horas a partir da entrada**.
 
-Os tempos iniciais são **30 minutos de mineração** e **60 minutos de cooldown**. Você pode ajustá-los nas configurações e corrigir ou reiniciar o timer quando precisar.
+A etapa inicial de 30 minutos foi removida. Use **Informar horário** para corrigir a entrada ou limpe o timer quando precisar. Entradas já salvas são migradas para o novo prazo; os alertas ficam em Instâncias.
 
 > O registro é manual: o Companion não entra na mina nem controla o jogo por você.
 
@@ -124,7 +134,7 @@ Os materiais mostram monstros comuns, chances de drop e mapas disponíveis. Quan
 
 Alterne para o compacto e continue na mesma janela, com cinco abas por ícone:
 
-**⛏️ Mina · 💀 MVPs · 🔔 Eventos · 🔎 Itens · 📜 Quests**
+**💀 MVPs · 🔔 Eventos · 🔎 Itens · 📜 Quests · ⌛ Instâncias (inclui Mina)**
 
 Na aba MVPs, aparecem até **cinco favoritos**, ordenados pelo próximo respawn. Na aba **Quests**, escolha uma favorita para ver seu custo, materiais, mapas e progresso, com rolagem para listas maiores. Seus timers continuam funcionando ao alternar entre os modos.
 
