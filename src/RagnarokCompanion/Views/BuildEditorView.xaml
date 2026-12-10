@@ -23,7 +23,7 @@
         </StackPanel>
       </Grid>
       <DockPanel>
-        <WrapPanel DockPanel.Dock="Right">
+        <WrapPanel DockPanel.Dock="Right" Visibility="{Binding IsPersonalEditor, Converter={StaticResource BoolVisibility}}">
           <Button Content="Novo" Command="{Binding NewCommand}" Padding="11,7" />
           <Button Content="Salvar build" Command="{Binding SaveCommand}" Style="{StaticResource Primary}" Padding="11,7" />
           <Button Content="Publicar / atualizar" Command="{Binding PublishCommand}" Padding="11,7" />

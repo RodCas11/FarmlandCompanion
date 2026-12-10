@@ -11,6 +11,17 @@ namespace RagnarokCompanion.Services;
 public sealed record BuildSubmission(string Path,string Updated,string Owner,PlayerBuild Build,Dictionary<string,JsonElement> Fields,string Issue="",bool HasContent=true);
 public sealed partial class FirestoreBuildGateway
 {
+ public async Task<BuildSubmission> SaveSubmissionEdits(BuildSubmission row,PlayerBuild edited,CancellationToken ct)
+ {
+  if(await Session.Token(ct)==null)throw new InvalidOperationException("Entre na conta administrativa.");
+  if(!row.HasContent||row.Issue.Length>0||edited.Id!=row.Build.Id)throw new InvalidOperationException("Solicitação inválida. Atualize a fila.");
+  string payload=JsonSerializer.Serialize(edited);
+  if(string.IsNullOrWhiteSpace(edited.Title)||edited.Title.Length>120||System.Text.Encoding.UTF8.GetByteCount(payload)>150000)throw new InvalidOperationException("Confira o nome e o tamanho da build.");
+  var fields=new Dictionary<string,object>{{"payload",S(payload)},{"title",S(edited.Title)},{"classId",S(edited.ClassId)},{"stage",S(edited.Stage)},{"purpose",S(edited.Purpose)}};
+  // The update mask deliberately excludes identity, authorship and approval fields.
+  using var committed=await Send(HttpMethod.Post,":commit",new{writes=new[]{new{update=new{name=row.Path,fields},updateMask=new{fieldPaths=fields.Keys.ToArray()},currentDocument=new{updateTime=row.Updated}}}},ct);
+  return await FetchSubmission(row,ct);
+ }
  public async Task<bool> CheckAdmin(CancellationToken ct)
  {
   if(await Session.Token(ct)==null)return false;

@@ -27,6 +27,11 @@ service cloud.firestore {
   }  match /admins/{uid} { allow get: if signed() && uid == request.auth.uid; allow list, write: if false; }
   match /deployment/{id} { allow read: if id == 'builds'; allow write: if false; }
   match /builds/{id} {
+   allow update: if admin() && resource.data.status == 'pending' && request.resource.data.status == 'pending'
+    && metadata(request.resource.data)
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['classId','stage','purpose','title','payload'])
+    && request.resource.data.ownerUid == resource.data.ownerUid && request.resource.data.buildId == resource.data.buildId
+    && request.resource.data.get('authorName','') == resource.data.get('authorName','');
    allow read: if signed() && (resource.data.ownerUid == request.auth.uid || admin());
    allow create: if signed() && released() && submission(request.resource.data)
     && request.resource.data.ownerUid == request.auth.uid

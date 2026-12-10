@@ -16,6 +16,11 @@ test('ownership, publication gate, approvals, admin role and progress isolation'
  await assertSucceeds(setDoc(doc(alice,path),data));await assertSucceeds(getDoc(doc(alice,path)));await assertFails(getDoc(doc(bob,path)));
  await assertSucceeds(updateDoc(doc(alice,path),{title:'Revisão'}));await assertFails(updateDoc(doc(alice,path),{ownerUid:'bob'}));await assertFails(updateDoc(doc(alice,path),{status:'approved'}));
  await assertFails(setDoc(doc(alice,'admins/alice'),{role:'admin'}));await assertFails(setDoc(doc(alice,'deployment/builds'),{publishingEnabled:true}));
+ await assertSucceeds(updateDoc(doc(alice,path),{authorName:'Criador original'}));
+ await assertSucceeds(updateDoc(doc(admin,path),{title:'Editada pelo ADM',payload:'{"edited":true}',classId:'ninja',stage:'Mid',purpose:'Farm'}));
+ const edited=(await getDoc(doc(admin,path))).data();assert.equal(edited.ownerUid,'alice');assert.equal(edited.authorName,'Criador original');assert.equal(edited.status,'pending');
+ await assertFails(updateDoc(doc(bob,path),{title:'Invasor'}));
+ for(const change of [{ownerUid:'admin'},{buildId:'b'.repeat(32)},{authorName:'ADM'}])await assertFails(updateDoc(doc(admin,path),change));
  const approved={...data,status:'approved'};
  await assertFails(setDoc(doc(alice,'approvedBuilds/example'),approved));await assertSucceeds(setDoc(doc(admin,'approvedBuilds/example'),approved));
  await assertFails(setDoc(doc(alice,'approvedCombinations/lord:Early'),{classId:'lord',stage:'Early',approvedBuildId:'example'}));
@@ -32,6 +37,7 @@ test('ownership, publication gate, approvals, admin role and progress isolation'
  const batch=writeBatch(admin);batch.set(doc(admin,'approvedBuilds/atomic'),approved);batch.set(doc(admin,'approvedCombinations/lord:Early'),{classId:'lord',stage:'Early',approvedBuildId:'atomic'});batch.update(doc(admin,path),{status:'approved',moderationReason:''});await assertSucceeds(batch.commit());
  await assertSucceeds(updateDoc(doc(admin,path),{status:'rejected',moderationReason:'Corrigir equipamentos'}));
  await assertFails(updateDoc(doc(bob,path),{status:'rejected',moderationReason:'fake'}));
+ await assertFails(updateDoc(doc(admin,path),{payload:'changed after review'}));
  const star='buildStars/bob_example';
  await assertSucceeds(getDoc(doc(bob,star)));
  await assertFails(updateDoc(doc(bob,'approvedBuilds/example'),{starCount:99}));

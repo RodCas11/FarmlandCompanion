@@ -89,7 +89,7 @@ public sealed partial class BuildViewModel:Observable,IDisposable
     {
         this.store=store;log=new(store.Root);randomOptions=new(store.Root);repository=new(store.Root);Items=items??ItemFarmIndex.Shared;Equipment=equipment??new();validator=new(Equipment);Criteria=store.Load<BuildCriteria>("build-criteria.json");community=gateway??new FirestoreBuildGateway(new FirebaseSession(FirebaseWebConfig.Load(store.Root),store.Root));
         if(community.Configured)CommunityStatus="Comunidade configurada • atualize manualmente para consultar o servidor.";
-        NewCommand=new RelayCommand(_=>{if(!Flush())return;Load(BuildCatalog.New());Area=0;Tell("Novo rascunho local.");});SaveCommand=new RelayCommand(_=>Flush());LoadCommand=new RelayCommand(OpenSaved);
+        NewCommand=new RelayCommand(_=>{if(moderationEditor||!Flush())return;Load(BuildCatalog.New());Area=0;Tell("Novo rascunho local.");});SaveCommand=new RelayCommand(_=>Flush());LoadCommand=new RelayCommand(OpenSaved);
         DeleteCommand=new RelayCommand(DeleteSaved);
         EquipCommand=new RelayCommand(_=>Assign());ClearSlotCommand=new RelayCommand(_=>{SelectedSlot?.Assign(null);if(transientEditor){Query="";SelectedSuggestion=null;}});PublishCommand=new RelayCommand(async _=>await Publish());SyncCommand=new RelayCommand(async _=>await Sync());CopyCommunityCommand=new RelayCommand(CopyCommunity);
         InitializeScreens();ReadOwnCache();ReadDiscordProfile();
@@ -108,8 +108,8 @@ public sealed partial class BuildViewModel:Observable,IDisposable
     public void Tell(string text){Message=text;Changed(nameof(Message));}
     void Validate(){Issues.Clear();foreach(var error in validator.Validate(Document,Criteria).Concat(Slots.Where(s=>s.InputError.Length>0).Select(s=>s.InputError)))Issues.Add(error);Changed(nameof(LocalStatus));SelectedSlot?.Refresh();}
     public bool TwoHandedWeapon=>BuildEquipmentCatalog.TwoHanded(Equipment.Find(Document.Equipment.FirstOrDefault(e=>e.Slot=="weapon")?.ItemId??0));
-    public void Edited(){if(loading||readOnlyPreview||!HasActiveBuild)return;Slots.FirstOrDefault(s=>s.Definition.Id=="shield")?.Refresh();Document.UpdatedUtc=DateTimeOffset.UtcNow;Validate();RefreshCompactSlot();autosave.Stop();if(!transientEditor)autosave.Start();}
-    public bool Flush(){autosave.Stop();if(readOnlyPreview||transientEditor||!HasActiveBuild)return true;try{repository.Save(Document);ReloadSaved();Tell("Build salva no computador • "+DateTime.Now.ToString("HH:mm:ss"));return true;}catch(Exception e){log.Write("save",Document.Id,e);Tell("Não foi possível salvar esta build. Os dados anteriores foram preservados. Confira o log local de Builds.");return false;}}
+    public void Edited(){if(loading||readOnlyPreview||!HasActiveBuild)return;Slots.FirstOrDefault(s=>s.Definition.Id=="shield")?.Refresh();Document.UpdatedUtc=DateTimeOffset.UtcNow;Validate();RefreshCompactSlot();autosave.Stop();if(!transientEditor&&!moderationEditor)autosave.Start();}
+    public bool Flush(){autosave.Stop();if(readOnlyPreview||transientEditor||moderationEditor||!HasActiveBuild)return true;try{repository.Save(Document);ReloadSaved();Tell("Build salva no computador • "+DateTime.Now.ToString("HH:mm:ss"));return true;}catch(Exception e){log.Write("save",Document.Id,e);Tell("Não foi possível salvar esta build. Os dados anteriores foram preservados. Confira o log local de Builds.");return false;}}
     void ReloadSaved(){Saved.Clear();SavedCards.Clear();foreach(var draft in repository.Load()){Saved.Add(draft);SavedCards.Add(new(draft,this));}Changed(nameof(NoSaved));if(repository.Warnings.Count>0)Tell(repository.Warnings[0]);}
     void FiltersChanged(){}
     void Search()
@@ -127,7 +127,7 @@ public sealed partial class BuildViewModel:Observable,IDisposable
     }
     async Task Publish()
     {
-        if(Busy||!HasActiveBuild)return;if(community is FirestoreBuildGateway&&!FirebaseOnline){Tell("Sem conexão. Salve a build localmente e publique ao reconectar.");return;}if(!Flush())return;Validate();if(Issues.Count>0){Tell("Complete as pendências antes de publicar. Seu rascunho foi salvo.");return;}
+        if(moderationEditor||Busy||!HasActiveBuild)return;if(community is FirestoreBuildGateway&&!FirebaseOnline){Tell("Sem conexão. Salve a build localmente e publique ao reconectar.");return;}if(!Flush())return;Validate();if(Issues.Count>0){Tell("Complete as pendências antes de publicar. Seu rascunho foi salvo.");return;}
         if(!community.Configured){Tell("Firebase não configurado. Build completa salva localmente; nenhuma aprovação foi criada.");return;}
         Busy=true;try{var copy=JsonSerializer.Deserialize<PlayerBuild>(JsonSerializer.Serialize(Document))!;await community.SubmitAsync(copy,cancellation.Token);Tell(community is FirestoreBuildGateway g&&g.LastSubmitWasUpdate?"Build aprovada atualizada. Estrelas e progresso preservados.":"Enviada para análise do ADM. Ainda não contribui para o progresso global.");}catch(Exception e){Tell("Publicação pendente; build local preservada. "+e.Message);}finally{Busy=false;}
     }
@@ -144,5 +144,5 @@ public sealed partial class BuildViewModel:Observable,IDisposable
             foreach(var name in new[]{nameof(GlobalApproved),nameof(GlobalPercent),nameof(GlobalLabel),nameof(RewardText),nameof(CommunityStatus)})Changed(name);Tell("Comunidade atualizada. Finalidades não multiplicam as combinações.");
         }catch(Exception e){Tell("Sem sincronização; rascunhos e cache preservados. "+e.Message);}finally{Busy=false;}
     }
-    public void Dispose(){syncTimer?.Stop();CancelSlotEdit();if(community is FirestoreBuildGateway f)f.Session.StateChanged-=SessionStateChanged;CommunityPreview=null;ReviewPreview=null;autosave.Stop();searchDelay.Stop();cancellation.Cancel();cancellation.Dispose();if(community is IDisposable d)d.Dispose();}
+    public void Dispose(){ClearReviewEditor();syncTimer?.Stop();CancelSlotEdit();if(community is FirestoreBuildGateway f)f.Session.StateChanged-=SessionStateChanged;CommunityPreview=null;ReviewPreview=null;autosave.Stop();searchDelay.Stop();cancellation.Cancel();cancellation.Dispose();if(community is IDisposable d)d.Dispose();}
 }

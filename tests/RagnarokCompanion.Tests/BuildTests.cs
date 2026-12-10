@@ -5,6 +5,15 @@ using Xunit;
 namespace RagnarokCompanion.Tests;
 public sealed class BuildTests
 {
+    [Fact] public void AdminReviewEditsAreDetachedAndCancelPreservesCreatorAndDrafts()
+    {
+        string root=Root();using var vm=new BuildViewModel(new(root));var build=BuildCatalog.New();var fields=new System.Collections.Generic.Dictionary<string,System.Text.Json.JsonElement>{{"authorName",System.Text.Json.JsonSerializer.SerializeToElement(new{stringValue="Criador original"})}};
+        vm.SelectedSubmission=new BuildSubmission("fixture","time","original-uid",build,fields);vm.EditReviewCommand.Execute(null);Assert.Null(vm.ReviewEditor);
+        typeof(BuildViewModel).GetProperty(nameof(vm.IsAdmin))!.SetValue(vm,true);vm.EditReviewCommand.Execute(null);var editor=vm.ReviewEditor!;Assert.NotNull(editor);Assert.False(editor.IsPersonalEditor);editor.Document.Title="Altera??o ADM";
+        editor.BeginSlotEdit(editor.Slots.Single(s=>s.Definition.Id=="weapon"));editor.SlotDraft!.SelectedSlot!.Assign(vm.Items.Find(21007));editor.SlotDraft.SelectedSlot.Refine=9;editor.SaveSlotDraftCommand.Execute(null);Assert.Equal(9,editor.Document.Equipment.Single(e=>e.Slot=="weapon").Refine);
+        editor.Flush();Assert.Empty(new BuildRepository(root).Load());Assert.NotEqual(editor.Document.Title,build.Title);Assert.Null(build.Equipment.Single(e=>e.Slot=="weapon").ItemId);Assert.Equal("original-uid",vm.SelectedSubmission.Owner);Assert.Equal("Criador original",vm.ReviewCreator);
+        vm.CancelReviewEditCommand.Execute(null);Assert.Null(vm.ReviewEditor);Assert.Empty(vm.Saved);
+    }
     [Fact] public void SlotModalCommitsOnlyOnSaveAndPetEggIsOptional()
     {
         string root=Root();using var vm=new BuildViewModel(new(root));vm.NewCommand.Execute(null);var shield=vm.Slots.Single(s=>s.Definition.Id=="shield");shield.Assign(vm.Items.Find(2101));string original=System.Text.Json.JsonSerializer.Serialize(vm.Document);

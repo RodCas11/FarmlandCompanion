@@ -7,10 +7,10 @@ using RagnarokCompanion.Services;
 namespace RagnarokCompanion.ViewModels;
 public sealed partial class BuildViewModel
 {
- bool isAdmin;public bool IsAdmin {get=>isAdmin;private set{isAdmin=value;Changed();if(!value&&Area==3)Area=1;}}
+ bool isAdmin;public bool IsAdmin {get=>isAdmin;private set{isAdmin=value;if(!value)ClearReviewEditor();Changed();if(!value&&Area==3)Area=1;}}
  public bool IsModeration=>Area==3&&IsAdmin;
  public ObservableCollection<BuildSubmission> PendingBuilds {get;}=new();
- BuildSubmission? selectedSubmission;public BuildSubmission? SelectedSubmission {get=>selectedSubmission;set{selectedSubmission=value;SetReviewPreview();ReviewConfirmed=false;ModerationReason="";AdminNotes="";Changed();Changed(nameof(ReviewText));Changed(nameof(IsReviewOpen));}}
+ BuildSubmission? selectedSubmission;public BuildSubmission? SelectedSubmission {get=>selectedSubmission;set{ClearReviewEditor();selectedSubmission=value;SetReviewPreview();Changed(nameof(ReviewCreator));ReviewConfirmed=false;ModerationReason="";AdminNotes="";Changed();Changed(nameof(ReviewText));Changed(nameof(IsReviewOpen));}}
  public bool IsReviewOpen=>SelectedSubmission!=null&&IsAdmin;public ICommand OpenReviewCommand=>new RelayCommand(async value=>{if(Busy||!IsAdmin||value is not BuildSubmission row)return;Busy=true;try{if(communitySync!=null)row=await communitySync.SubmissionContent(row,cancellation.Token);SelectedSubmission=row;}catch(Exception e){Tell(e.Message);}finally{Busy=false;}});public ICommand CloseReviewCommand=>new RelayCommand(_=>{if(!Busy)SelectedSubmission=null;});
  bool reviewConfirmed;public bool ReviewConfirmed {get=>reviewConfirmed;set{reviewConfirmed=value;Changed();}}
  string moderationReason="";public string ModerationReason {get=>moderationReason;set{moderationReason=value??"";Changed();}}
