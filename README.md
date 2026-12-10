@@ -218,6 +218,8 @@ O Companion verifica releases estáveis oficiais ao iniciar e a cada seis horas.
 
 ## 🛡️ Builds comunitárias
 
+**Algoz e Ninja:** o slot **Arma / Escudo** aceita uma segunda arma de uma mão compatível com a classe. As duas armas têm configurações independentes. Armas de duas mãos ocupam ambos os espaços e impedem a segunda arma.
+
 Monte e salve suas builds na aba **Builds**: selecione classe, Early/Mid/End e finalidade, clique nos slots e pesquise os equipamentos. Há refino, grade, cartas, encantamentos, Random Options e atributos. Os rascunhos são salvos automaticamente em SQLite, separados dos timers.
 
 O desafio considera **18 classes × 3 estágios = 54 combinações**. A finalidade não multiplica o total. A única barra global conta apenas aprovações oficiais completas; salvar ou completar uma build local não aumenta o progresso. A integração Firebase está preparada e permanece offline até o ADM configurar backend e autenticação. Recompensa e código de resgate são exclusivos do servidor/ADM.

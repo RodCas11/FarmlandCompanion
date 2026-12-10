@@ -60,9 +60,12 @@ public sealed class BuildEquipmentCatalog
         bool classes=item.Classes.Count==0||Flag(item.Classes,"All")||Flag(item.Classes,job.Upper?"Upper":"Normal")||(job.Upper&&(Flag(item.Classes,"All_Upper")||Flag(item.Classes,"All_Third")||Flag(item.Classes,"Third")));
         if(item.Classes.TryGetValue(job.Upper?"Upper":"Normal",out bool explicitClass)&&!explicitClass)classes=false;
         bool gender=item.Gender=="Both"||job.Gender=="Both"||item.Gender==job.Gender;
-        return jobs&&classes&&gender&&At(item,slot.Location)&&item.Type is "Armor" or "Weapon" or "ShadowGear";
+        bool location=slot.Id=="shield"&&item.Type=="Weapon"?DualWield(job)&&OneHanded(item):At(item,slot.Location);
+        return jobs&&classes&&gender&&location&&item.Type is "Armor" or "Weapon" or "ShadowGear";
     }
-    public static bool TwoHanded(BuildItemMetadata? item)=>item!=null&&new[]{"2hSword","2hSpear","2hAxe","2hStaff","Bow","Katar","Rifle","Gatling","Shotgun","Grenade"}.Contains(item.SubType);
+    public static bool DualWield(BuildClass job)=>job.Id is "assassin-cross" or "ninja";
+    public static bool OneHanded(BuildItemMetadata? item)=>item is {Type:"Weapon"}&&Flag(item.Locations,"Right_Hand")&&!TwoHanded(item);
+    public static bool TwoHanded(BuildItemMetadata? item)=>item is {Type:"Weapon"}&&(Flag(item.Locations,"Both_Hand")||new[]{"2hSword","2hSpear","2hAxe","2hStaff","Bow","Katar","Rifle","Gatling","Shotgun","Grenade"}.Contains(item.SubType));
     public static int Import(string equipmentYaml,string etcYaml,string output)
     {
         var parser=new DeserializerBuilder().IgnoreUnmatchedProperties().Build();var items=new List<BuildItemMetadata>();

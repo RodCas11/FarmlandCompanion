@@ -39,7 +39,7 @@ public sealed partial class BuildViewModel
     public ObservableCollection<BuildRandomOption> OptionSuggestions {get;}=new();
     BuildRandomOption? selectedOption;public BuildRandomOption? SelectedOption {get=>selectedOption;set{selectedOption=value;Changed();if(value!=null)OptionValue=value.Negative?value.Maximum:value.Minimum;}}
     int optionValue=1;public int OptionValue {get=>optionValue;set{optionValue=value;Changed();}}
-    public string[] OptionProfiles=>SelectedSlot==null?new[]{"Padrão"}:BuildRandomOptions.Profiles(SelectedSlot.Definition);
+    public string[] OptionProfiles=>SelectedSlot==null?new[]{"Padrão"}:BuildRandomOptions.Profiles(SelectedSlot.Definition,Equipment.Find(SelectedSlot.Model.ItemId??0));
     public string OptionProfile {get=>SelectedSlot?.Model.RandomOptionProfile??"Padrão";set{if(SelectedSlot==null||SelectedSlot.Model.RandomOptionProfile==value||!OptionProfiles.Contains(value))return;SelectedSlot.Model.RandomOptionProfile=value;Changed();Edited();RefreshOptionContext();}}
     public string OptionsContext {get;private set;}="Escolha um item para ver as opções compatíveis.";
     public ICommand AddOptionCommand {get;private set;}=null!;
@@ -100,7 +100,7 @@ public sealed partial class BuildViewModel
         else{
             var metadata=Equipment.Find(row.Model.ItemId.Value);
             if(metadata!=null&&!Equipment.Compatible(metadata,SelectedClass,row.Definition))OptionsContext="O item não é compatível com este slot/classe na referência conhecida. Revise o equipamento; a edição manual permanece disponível.";
-            else{foreach(var option in randomOptions.For(row.Definition,row.Model.ItemId,metadata,row.Model.RandomOptionProfile))OptionSuggestions.Add(option);OptionsContext=OptionSuggestions.Count==0?"Não há Random Options compatíveis confirmadas para este item/perfil. Você pode manter linhas manuais para análise do ADM.":row.Name+" • "+BuildRandomOptions.Category(row.Definition)+" • "+row.Model.RandomOptionProfile+". Nomes das opções do Farmland, sem valores de bônus.";}
+            else{foreach(var option in randomOptions.For(row.Definition,row.Model.ItemId,metadata,row.Model.RandomOptionProfile))OptionSuggestions.Add(option);OptionsContext=OptionSuggestions.Count==0?"Não há Random Options compatíveis confirmadas para este item/perfil. Você pode manter linhas manuais para análise do ADM.":row.Name+" • "+BuildRandomOptions.Category(row.Definition,metadata)+" • "+row.Model.RandomOptionProfile+". Nomes das opções do Farmland, sem valores de bônus.";}
         }
         SelectedOption=OptionSuggestions.FirstOrDefault();Changed(nameof(OptionProfiles));Changed(nameof(OptionProfile));Changed(nameof(OptionsContext));
     }

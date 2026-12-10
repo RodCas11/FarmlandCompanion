@@ -20,7 +20,7 @@ public sealed class BuildValidator
         {
             var equipped=build.Equipment.FirstOrDefault(e=>e.Slot==slot.Id);bool required=slot.Group=="Normal"||slot.Group=="Visual"&&build.Stage!="Early"||slot.Group=="Shadow"&&build.Stage=="End";
             if(slot.Id=="shield"&&twoHands){if(equipped?.ItemId!=null)errors.Add("Arma de duas mãos ocupa também o slot do escudo.");continue;}
-            var covering=build.Equipment.Where(e=>e.ItemId!=null).FirstOrDefault(e=>catalog.Find(e.ItemId!.Value) is {} meta&&BuildEquipmentCatalog.At(meta,slot.Location));
+            var covering=build.Equipment.Where(e=>e.ItemId!=null&&!(slot.Id=="weapon"&&e.Slot=="shield")).FirstOrDefault(e=>catalog.Find(e.ItemId!.Value) is {} meta&&BuildEquipmentCatalog.At(meta,slot.Location));
             if(equipped?.ItemId==null){if(required&&covering==null)errors.Add(slot.Name+": item obrigatório ausente.");continue;}
             var item=catalog.Find(equipped.ItemId.Value);
             if(item==null){errors.Add(slot.Name+": compatibilidade ainda não confirmada no catálogo. O rascunho pode ser salvo.");continue;}
@@ -29,7 +29,8 @@ public sealed class BuildValidator
             if(equipped.Refine is <0 or >20||!BuildCatalog.Grades.Contains(equipped.Grade))errors.Add(slot.Name+": refino/grade inválido.");
             if(equipped.Cards.Count>item.Slots)errors.Add(slot.Name+": cartas excedem os sockets do item.");
             if(equipped.Cards.Concat(equipped.Enchants).Any(id=>catalog.Find(id)?.Type!="Card"))errors.Add(slot.Name+": carta/encantamento sem identificação válida no catálogo.");
-            if(equipped.Cards.Any(id=>catalog.Find(id) is {} card&&card.Locations.Any(p=>p.Value)&&!BuildEquipmentCatalog.At(card,slot.Location)))errors.Add(slot.Name+": carta incompatível com a localização.");
+            string cardLocation=slot.Id=="shield"&&item.Type=="Weapon"?"Right_Hand":slot.Location;
+            if(equipped.Cards.Any(id=>catalog.Find(id) is {} card&&card.Locations.Any(p=>p.Value)&&!BuildEquipmentCatalog.At(card,cardLocation)))errors.Add(slot.Name+": carta incompatível com a localização.");
             int options=equipped.RandomOptions.Count(s=>!string.IsNullOrWhiteSpace(s));if(options>(slot.Group=="Visual"?3:5))errors.Add(slot.Name+": limite de linhas de Random Options excedido (visuais: 3; demais: 5).");
             if(slot.Group=="Visual"&&build.Stage!="Early"&&options<(build.Stage=="End"?rules.EndCostumeOptions:rules.MidCostumeOptions))errors.Add(slot.Name+": faltam Random Options.");
             if(build.Stage=="End"){
